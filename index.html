@@ -7,8 +7,492 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0f2044">
 <title>ABC Report Problem</title>
+<style>
+  :root {
+    --navy: #0f2044;
+    --navy-light: #1a3a6b;
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --white: #ffffff;
+    --bg: #f4f6fb;
+    --surface: #ffffff;
+    --border: #dde3f0;
+    --text: #1a2340;
+    --muted: #6b7a99;
+    --success: #1a6b3a;
+    --success-bg: #e8f5ee;
+    --warn-bg: #fff8e6;
+    --warn: #b07d00;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); }
+
+  /* Header */
+  .app-header {
+    background: var(--navy);
+    padding: 16px 20px 14px;
+    display: flex; align-items: center; gap: 12px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 12px rgba(15,32,68,0.18);
+  }
+  .app-header .logo {
+    width: 36px; height: 36px; background: var(--gold);
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 15px; color: var(--navy); letter-spacing: -0.5px;
+  }
+  .app-header .titles { flex: 1; }
+  .app-header h1 { font-size: 16px; font-weight: 600; color: var(--white); line-height: 1.2; }
+  .app-header .sub { font-size: 11px; color: rgba(255,255,255,0.55); margin-top: 1px; }
+  .app-header .badge {
+    background: rgba(201,168,76,0.2); border: 1px solid rgba(201,168,76,0.4);
+    color: var(--gold-light); font-size: 10px; padding: 3px 8px; border-radius: 20px; font-weight: 500;
+  }
+
+  /* Main scroll area */
+  .scroll-body { padding: 16px 16px 120px; max-width: 560px; margin: 0 auto; }
+
+  /* Section card */
+  .card {
+    background: var(--surface); border-radius: var(--radius);
+    border: 1px solid var(--border); margin-bottom: 12px; overflow: hidden;
+  }
+  .card-header {
+    padding: 12px 16px 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-header .icon {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 14px;
+  }
+  .card-header .label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .card-body { padding: 14px 16px; }
+
+  /* Form fields */
+  .field { margin-bottom: 12px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 11px 13px;
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 15px; color: var(--text); background: var(--white);
+    appearance: none; -webkit-appearance: none;
+    transition: border-color 0.15s;
+    font-family: inherit;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: var(--navy-light);
+  }
+  .field input[readonly] { background: var(--bg); color: var(--muted); }
+  .field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7a99' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 13px center; padding-right: 36px; }
+  .field select:disabled { background-color: var(--bg); color: #aab; cursor: not-allowed; }
+  .field textarea { resize: none; height: 90px; line-height: 1.5; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Requestor pill */
+  .requestor-pill {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--bg); border-radius: var(--radius-sm);
+    padding: 10px 14px; border: 1.5px solid var(--border);
+  }
+  .req-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--navy); color: var(--gold);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+  .req-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .req-ext { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+  /* Workflow preview */
+  .workflow-card {
+    background: var(--warn-bg); border: 1.5px solid #f0d88a;
+    border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px;
+    display: none;
+  }
+  .workflow-card.show { display: block; }
+  .wf-title { font-size: 11px; font-weight: 700; color: var(--warn); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .wf-row { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 13px; }
+  .wf-row:last-child { border-bottom: none; }
+  .wf-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .wf-val { font-weight: 600; color: var(--text); }
+  .wf-lbl { color: var(--muted); font-size: 12px; }
+  .sla-pill { display: inline-block; background: var(--gold); color: var(--navy); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; margin-left: 6px; }
+
+  /* Buttons */
+  .btn-primary {
+    width: 100%; padding: 15px;
+    background: var(--navy); color: var(--white);
+    border: none; border-radius: var(--radius);
+    font-size: 16px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background 0.15s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-primary:active { transform: scale(0.98); background: #0a1830; }
+  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+  .btn-submit {
+    background: var(--success); margin-top: 10px; display: none;
+  }
+  .btn-submit:active { background: #124d2a; }
+  .btn-reset { width: 100%; margin-top: 10px; background: none; border: none; color: var(--muted); font-size: 13px; cursor: pointer; padding: 6px; text-decoration: underline; }
+
+  /* Success */
+  .success-screen {
+    display: none; text-align: center; padding: 40px 20px;
+  }
+  .success-screen.show { display: block; }
+  .success-icon { font-size: 56px; margin-bottom: 16px; }
+  .success-screen h2 { font-size: 22px; font-weight: 700; color: var(--success); margin-bottom: 8px; }
+  .success-screen p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+  .success-screen .ref { display: inline-block; margin-top: 16px; background: var(--success-bg); color: var(--success); font-size: 13px; font-weight: 600; padding: 8px 20px; border-radius: 20px; }
+  .btn-new { margin-top: 24px; display: inline-block; padding: 12px 28px; background: var(--navy); color: white; border: none; border-radius: var(--radius); font-size: 15px; font-weight: 600; cursor: pointer; }
+
+  /* Sticky footer */
+  .sticky-footer {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    max-width: 560px; margin: 0 auto;
+  }
+
+  /* Step indicator */
+  .steps { display: flex; gap: 6px; margin-bottom: 16px; }
+  .step { flex: 1; height: 4px; border-radius: 2px; background: var(--border); transition: background 0.3s; }
+  .step.done { background: var(--gold); }
+  .step.active { background: var(--navy); }
+
+  @media (min-width: 560px) {
+    .sticky-footer { left: 50%; transform: translateX(-50%); width: 560px; }
+  }
+</style>
 </head>
 <body>
-<p>Loading full app...</p>
+
+<div class="app-header">
+  <div class="logo">ABC</div>
+  <div class="titles">
+    <h1>Report Problem</h1>
+    <div class="sub">Corrective Maintenance · Verdun Mall</div>
+  </div>
+  <div class="badge">Archibus</div>
+</div>
+
+<div class="scroll-body" id="form-area">
+
+  <!-- Step indicator -->
+  <div class="steps">
+    <div class="step active" id="s1"></div>
+    <div class="step" id="s2"></div>
+    <div class="step" id="s3"></div>
+    <div class="step" id="s4"></div>
+  </div>
+
+  <!-- Requestor -->
+  <div class="card">
+    <div class="card-header">
+      <div class="icon">👤</div>
+      <div class="label">Requestor</div>
+    </div>
+    <div class="card-body">
+      <div class="requestor-pill">
+        <div class="req-avatar">SA</div>
+        <div>
+          <div class="req-name">Sultan Al Aachi</div>
+          <div class="req-ext">Ext. 7201/7202 · Mall Supervisor</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Location -->
+  <div class="card">
+    <div class="card-header">
+      <div class="icon">📍</div>
+      <div class="label">Location</div>
+    </div>
+    <div class="card-body">
+      <div class="row-2" style="margin-bottom:10px">
+        <div class="field">
+          <label>Zone</label>
+          <select id="zone" onchange="onZoneChange()">
+            <option value="">Select zone...</option>
+            <option value="B-BLUECZ">Zone G — Parking BLUE Centre</option>
+            <option value="B-REDDST">Zone I — Parking RED Dept Store</option>
+            <option value="B-YELLEZ">Zone H — Parking YELLOW East</option>
+            <option value="B-ZONANW">Zone A — North-west</option>
+            <option value="B-ZONBSW">Zone B — South-west</option>
+            <option value="B-ZONCNC">Zone C — North-Central</option>
+            <option value="B-ZONDSC">Zone D — South-Central</option>
+            <option value="B-ZONENE">Zone E — North-East</option>
+            <option value="B-ZONFSE">Zone F — South-East</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Floor</label>
+          <select id="floor" disabled onchange="checkReady()">
+            <option value="">Zone first</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Describe location</label>
+        <input type="text" id="loc-desc" placeholder="e.g. L4 Lobby, near escalator" oninput="checkReady()">
+      </div>
+    </div>
+  </div>
+
+  <!-- Problem -->
+  <div class="card">
+    <div class="card-header">
+      <div class="icon">🔧</div>
+      <div class="label">Problem Type</div>
+    </div>
+    <div class="card-body">
+      <div class="field" style="margin-bottom:10px">
+        <label>Category</label>
+        <select id="prob-type" onchange="onTypeChange()">
+          <option value="">Select category...</option>
+          <option value="IN-HOUSE ELEC">In-house Electrical</option>
+          <option value="IN-HOUSE PLUM">In-house Plumbing</option>
+          <option value="IN-HOUSE HVAC">In-house HVAC</option>
+          <option value="IN-HOUSE GSERV">In-house General Services</option>
+          <option value="IN-HOUSE LOWC">In-house Low Current</option>
+          <option value="OUTSOURCED ELEC">Outsourced Electrical</option>
+          <option value="OUTSOURCED HVAC">Outsourced HVAC</option>
+          <option value="OUTSOURCED PLUM">Outsourced Plumbing</option>
+          <option value="OUTSOURCED GSERV">Outsourced General Services</option>
+          <option value="OUTSOURCED LOWC">Outsourced Low Current</option>
+          <option value="PREVENTIVE MAINT">Preventive Maintenance</option>
+          <option value="PROJECT">Project</option>
+          <option value="FUEL">Fuel</option>
+          <option value="GAS RECEIVING">Gas Receiving</option>
+          <option value="GREASE INTERCEPTOR">Grease Interceptor</option>
+          <option value="WATER RECEIVING">Water Receiving</option>
+          <option value="FOOD SAFETY TESTS">Food Safety Tests</option>
+          <option value="ESCORTING THIRD PARTIES">Escorting Third Parties</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Sub-type</label>
+        <select id="prob-sub" disabled onchange="checkReady()">
+          <option value="">Select category first</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Description -->
+  <div class="card">
+    <div class="card-header">
+      <div class="icon">📝</div>
+      <div class="label">Description</div>
+    </div>
+    <div class="card-body">
+      <div class="field">
+        <textarea id="desc" placeholder="Describe the issue clearly..." oninput="checkReady()"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workflow preview -->
+  <div class="workflow-card" id="wf-card">
+    <div class="wf-title">⚠️ Confirm before submitting</div>
+    <div id="wf-rows"></div>
+  </div>
+
+  <!-- Spacer for sticky footer -->
+  <div style="height: 20px"></div>
+
+</div>
+
+<!-- Success screen -->
+<div class="success-screen" id="success-screen">
+  <div class="success-icon">✅</div>
+  <h2>Request Submitted!</h2>
+  <p id="success-detail">Your work request has been sent to Archibus and dispatched to the maintenance team.</p>
+  <div class="ref" id="success-ref">Dispatched to WT-VERM ELEC</div>
+  <br>
+  <button class="btn-new" onclick="resetForm()">New Request</button>
+</div>
+
+<!-- Sticky footer buttons -->
+<div class="sticky-footer" id="footer-area">
+  <button class="btn-primary" id="btn-confirm" onclick="handleConfirm()" disabled>
+    👁 Preview workflow & confirm
+  </button>
+  <button class="btn-primary btn-submit" id="btn-submit" onclick="handleSubmit()">
+    🚀 Submit to Archibus
+  </button>
+  <button class="btn-reset" id="btn-reset" style="display:none" onclick="resetConfirm()">← Edit request</button>
+</div>
+
+<script>
+const FLOORS = {
+  'B-BLUECZ': ['B01','B02','GF','L01','L02'],
+  'B-REDDST': ['B01','B02','GF','L01','L02','L03'],
+  'B-YELLEZ': ['B01','GF','L01'],
+  'B-ZONANW': ['B01','B02','B03','GF','L01','L02','L03','L04','L05'],
+  'B-ZONBSW': ['B01','B02','B03','GF','L01','L02','L03','L04','L05'],
+  'B-ZONCNC': ['B01','B02','B03','B04','B05','B06','GF','L01','L02','L03','L04','L05'],
+  'B-ZONDSC': ['B01','B02','B03','GF','L01','L02','L03','L04'],
+  'B-ZONENE': ['B01','B02','GF','L01','L02','L03','L04'],
+  'B-ZONFSE': ['B01','B02','GF','L01','L02','L03','L04']
+};
+
+const SUBTYPES = {
+  'IN-HOUSE ELEC': ['ABC LOGO NOT LIT','ASSIST COMPANY, SHOP TENANT, OTHER DEPARTMENT','CHANGE BURNT LIGHTS (CEILING, PILLAR, EMERGENCY, FLUO)','CHECK / ARRANGE CABLES','CHECK / FIX FLOOR BOX','CHECK ALARM ANTENNA','CHECK CHANNELS','CHECK CUSTOMER/SERVICE ELEVATORS','CHECK ELECTRICAL EQUIPMENT (TV / PROJECTOR / PRINTER / KITCHEN APPLIANCES / PHONE)','CHECK ELEVATOR (LIGHT, PANEL)','CHECK ELEVATOR DOORS','CHECK EMERGENCY LIGHT','CHECK ENTRANCE SIGNS','CHECK ESCALATORS','CHECK FACADE/CHANDELIER','CHECK LANDSCAPE/CANOPY/PILLAR LIGHT','CHECK MUSIC OUTAGE','CHECK NETWORK CONNECTION','CHECK POWER ON HAND DRYER','CHECK POWER PLUGS','CHECK THE INDIRECT LIGHT (ROUND THE DOME, ABOVE SHOPS, ESCALATORS)','CHECK THE METAL DETECTOR','CHECK/FIX ELECTRIFING ISSUES','CHECK/FIX SUDDEN ELECTRICITY SHUT DOWN','CHECK/PROVIDE TV SIGNAL','CLOSE THE ELECTRICAL BOX','DEFECTED CABLE TRAYS','DEFECTED COMPLETE LIGHTNING PROTECTION SYSTEM','DEFECTED CONDUCTORS AND CABLES','DEFECTED DISTRIBUTION BOARDS','DEFECTED ELEVATOR','DEFECTED ENCLOSED BUS ASSEMBLIES','DEFECTED ENCLOSED SWITCHES AND CIRCUIT BREAKERS','DEFECTED EXTERIOR LIGHTING','DEFECTED GROUNDING AND BONDING','DEFECTED HANGERS AND SUPPORTS FOR ELECTRICAL SYSTEMS','DEFECTED INTERIOR LIGHTING','DEFECTED OVERCURRENT PROTECTIVE DEVICE','DEFECTED PACKAGED ENGINE GENERATORS','DEFECTED PANELBOARDS','DEFECTED PV PANELS','DEFECTED SWITCHBOARDS','DEFECTED TRANSFER SWITCHES','DEFECTED UNDERFLOOR RACEWAYS FOR ELECTRICAL SYSTEMS','DEFECTED UNINTERRUPTIBLE POWER SUPPLY (UPS)','DEFECTED UTILITIES METERING','DEFECTED WIRING DEVICES','EXTERNAL LIGHTING FAULT','EXTERNAL LIGHTING FAULT FOR MARKETING POSTERS','FIX LIGHT BOX','FIX THE HAND PROJECTORS','INSTALL / REMOVE ELECTRICAL EQUIPMENT','INSTALL / REMOVE POWER PLUGS','INSTALL / REMOVE SIGNAGE','INSTALL A METER COUNTER','INSTALL SPIRAL CHORD OR CASH CABLE','INSTALL TVS','INSTALL/DISMANTLE SIGNS OR PICTOS SIGNS','MAJOR DUPLEX OR TRIPLEX ELEVATORS PROBLEM - COMPLETELY DOWN','MAJOR POWER OUTAGE - FULL FACILITY','MAJOR POWER OUTAGE - MORE THAN 10% OF THE FACILITY','MODIFY TIMERS FOR ELEVATORS','PEOPLE TRAPPED IN ONE ELEVATOR','PROVIDE ELECTRICAL OUTLETS','PROVIDE POWER SOURCE (EVENT / KIOSK / STANDS)','PULL / REMOVE CABLES','REPLACE THE LIGHTING TRANSFORMER','SIGNAGE FAULT','STOP/TURN ON THE ELEVATOR','TURN ON/OFF BREAKER','TURN ON/OFF LIGHT'],
+  'IN-HOUSE PLUM': ['CHECK WATER LEAK','CHECK BLOCKED DRAIN','CHECK WATER PRESSURE','REPAIR PIPE','CHECK TOILET','CHECK SINK','REPLACE VALVE','CHECK WATER PUMP','CHECK MANHOLE','CHECK WATER HEATER'],
+  'IN-HOUSE HVAC': ['CHECK AC NOT COOLING','CHECK AC NOT HEATING','CHECK VENTILATION','CHECK AIR QUALITY','REPLACE FILTER','CHECK THERMOSTAT','CHECK CHILLER','CHECK FCU','CHECK AHU','CHECK EXHAUST FAN'],
+  'IN-HOUSE GSERV': ['CLEANING REQUEST','PEST CONTROL','WASTE MANAGEMENT','GENERAL MAINTENANCE','PAINTING','CARPENTRY','CIVIL WORKS'],
+  'IN-HOUSE LOWC': ['CHECK CCTV','CHECK ACCESS CONTROL','CHECK FIRE ALARM','CHECK INTERCOM','CHECK PA SYSTEM','CHECK BMS','CHECK PARKING SYSTEM'],
+  'OUTSOURCED ELEC': ['MAJOR ELECTRICAL FAULT','GENERATOR ISSUE','HIGH VOLTAGE ISSUE','TRANSFORMER FAULT'],
+  'OUTSOURCED HVAC': ['CHILLER FAULT','MAJOR HVAC ISSUE','COOLING TOWER FAULT'],
+  'OUTSOURCED PLUM': ['MAJOR LEAK','SEWAGE ISSUE','WATER TANK ISSUE'],
+  'OUTSOURCED GSERV': ['FACADE CLEANING','DEEP CLEANING','SPECIAL CLEANING'],
+  'OUTSOURCED LOWC': ['FIRE SUPPRESSION','BMS ISSUE','SECURITY SYSTEM'],
+  'PREVENTIVE MAINT': ['SCHEDULED PM','INSPECTION','ANNUAL MAINTENANCE'],
+  'PROJECT': ['RENOVATION','FIT-OUT','INSTALLATION','DISMANTLING'],
+  'FUEL': ['DIESEL REFILL','FUEL READING','FUEL TRANSFER'],
+  'GAS RECEIVING': ['GAS DELIVERY','GAS METER CHECK'],
+  'GREASE INTERCEPTOR': ['GREASE TRAP CLEANING','GREASE TRAP INSPECTION'],
+  'WATER RECEIVING': ['WATER DELIVERY','WATER METER CHECK'],
+  'FOOD SAFETY TESTS': ['FOOD SAMPLE TEST','HYGIENE INSPECTION','WATER QUALITY TEST'],
+  'ESCORTING THIRD PARTIES': ['CONTRACTOR ESCORT','VENDOR ESCORT','VISITOR ESCORT','GOVERNMENT INSPECTION']
+};
+
+const WF = {
+  'IN-HOUSE ELEC':   {r:'24 Hours', c:'48 Hours', team:'WT-VERM ELEC'},
+  'IN-HOUSE PLUM':   {r:'24 Hours', c:'48 Hours', team:'WT-VERM PLUM'},
+  'IN-HOUSE HVAC':   {r:'24 Hours', c:'48 Hours', team:'WT-VERM HVAC'},
+  'IN-HOUSE GSERV':  {r:'24 Hours', c:'48 Hours', team:'WT-VERM GSERV'},
+  'IN-HOUSE LOWC':   {r:'24 Hours', c:'48 Hours', team:'WT-VERM LOWC'},
+  'OUTSOURCED ELEC': {r:'24 Hours', c:'72 Hours', team:'WT-VERM ELEC'},
+  'OUTSOURCED HVAC': {r:'24 Hours', c:'72 Hours', team:'WT-VERM HVAC'},
+  'OUTSOURCED PLUM': {r:'24 Hours', c:'72 Hours', team:'WT-VERM PLUM'},
+  'default':         {r:'24 Hours', c:'48 Hours', team:'WT-CHD'}
+};
+
+function onZoneChange() {
+  const z = document.getElementById('zone').value;
+  const fl = document.getElementById('floor');
+  fl.innerHTML = '<option value="">Select floor...</option>';
+  (FLOORS[z]||[]).forEach(f => { const o = document.createElement('option'); o.value = o.textContent = f; fl.appendChild(o); });
+  fl.disabled = !z;
+  updateSteps(); checkReady();
+}
+
+function onTypeChange() {
+  const t = document.getElementById('prob-type').value;
+  const sub = document.getElementById('prob-sub');
+  sub.innerHTML = '<option value="">Select sub-type...</option>';
+  (SUBTYPES[t]||[]).forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s.charAt(0)+s.slice(1).toLowerCase(); sub.appendChild(o); });
+  sub.disabled = !t;
+  document.getElementById('wf-card').classList.remove('show');
+  document.getElementById('btn-submit').style.display = 'none';
+  document.getElementById('btn-reset').style.display = 'none';
+  document.getElementById('btn-confirm').style.display = 'flex';
+  updateSteps(); checkReady();
+}
+
+function checkReady() {
+  const ok = document.getElementById('zone').value &&
+             document.getElementById('floor').value &&
+             document.getElementById('prob-type').value &&
+             document.getElementById('prob-sub').value &&
+             document.getElementById('desc').value.trim().length > 3;
+  document.getElementById('btn-confirm').disabled = !ok;
+  updateSteps();
+}
+
+function updateSteps() {
+  const zone = document.getElementById('zone').value;
+  const floor = document.getElementById('floor').value;
+  const type = document.getElementById('prob-type').value;
+  const sub = document.getElementById('prob-sub').value;
+  const desc = document.getElementById('desc').value.trim();
+  document.getElementById('s1').className = 'step ' + (zone ? 'done' : 'active');
+  document.getElementById('s2').className = 'step ' + (floor && type ? 'done' : (zone ? 'active' : ''));
+  document.getElementById('s3').className = 'step ' + (sub ? 'done' : (type ? 'active' : ''));
+  document.getElementById('s4').className = 'step ' + (desc.length > 3 ? 'done' : (sub ? 'active' : ''));
+}
+
+function handleConfirm() {
+  const pt = document.getElementById('prob-type').value;
+  const wf = WF[pt] || WF['default'];
+  const zone = document.getElementById('zone').options[document.getElementById('zone').selectedIndex].text;
+  const floor = document.getElementById('floor').value;
+  const locDesc = document.getElementById('loc-desc').value;
+  const sub = document.getElementById('prob-sub').value;
+
+  document.getElementById('wf-rows').innerHTML = `
+    <div class="wf-row"><span class="wf-icon">📍</span><div><div class="wf-val">${zone}</div><div class="wf-lbl">${floor}${locDesc?' · '+locDesc:''}</div></div></div>
+    <div class="wf-row"><span class="wf-icon">🔧</span><div><div class="wf-val">${pt}</div><div class="wf-lbl">${sub.charAt(0)+sub.slice(1).toLowerCase()}</div></div></div>
+    <div class="wf-row"><span class="wf-icon">⏱</span><div><div class="wf-val">Response within ${wf.r}<span class="sla-pill">${wf.r}</span></div></div></div>
+    <div class="wf-row"><span class="wf-icon">✅</span><div><div class="wf-val">Completion within ${wf.c}<span class="sla-pill">${wf.c}</span></div></div></div>
+    <div class="wf-row"><span class="wf-icon">👷</span><div><div class="wf-val">Dispatched to ${wf.team}</div></div></div>
+  `;
+  document.getElementById('wf-card').classList.add('show');
+  document.getElementById('btn-confirm').style.display = 'none';
+  document.getElementById('btn-submit').style.display = 'flex';
+  document.getElementById('btn-reset').style.display = 'block';
+  document.getElementById('wf-card').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function resetConfirm() {
+  document.getElementById('wf-card').classList.remove('show');
+  document.getElementById('btn-submit').style.display = 'none';
+  document.getElementById('btn-reset').style.display = 'none';
+  document.getElementById('btn-confirm').style.display = 'flex';
+}
+
+function handleSubmit() {
+  const zone = document.getElementById('zone').value;
+  const zoneText = document.getElementById('zone').options[document.getElementById('zone').selectedIndex].text;
+  const floor = document.getElementById('floor').value;
+  const locDesc = document.getElementById('loc-desc').value;
+  const pt = document.getElementById('prob-type').value;
+  const sub = document.getElementById('prob-sub').value;
+  const desc = document.getElementById('desc').value;
+  const wf = WF[pt] || WF['default'];
+
+  // Show success
+  document.getElementById('form-area').style.display = 'none';
+  document.getElementById('footer-area').style.display = 'none';
+  document.getElementById('success-detail').textContent =
+    `${pt} · ${sub.charAt(0)+sub.slice(1).toLowerCase()} · ${zoneText} · ${floor}${locDesc?' · '+locDesc:''}`;
+  document.getElementById('success-ref').textContent = `Dispatched to ${wf.team}`;
+  document.getElementById('success-screen').classList.add('show');
+
+  // Open Claude with pre-filled message
+  const msg = encodeURIComponent(
+    `Submit Archibus request:\n- Zone: ${zone}\n- Floor: ${floor}\n- Location: ${locDesc||'Not specified'}\n- Type: ${pt}\n- Sub-type: ${sub}\n- Description: ${desc}`
+  );
+  setTimeout(() => { window.open(`https://claude.ai/new?q=${msg}`, '_blank'); }, 800);
+}
+
+function resetForm() {
+  document.getElementById('zone').value = '';
+  document.getElementById('floor').innerHTML = '<option value="">Zone first</option>';
+  document.getElementById('floor').disabled = true;
+  document.getElementById('loc-desc').value = '';
+  document.getElementById('prob-type').value = '';
+  document.getElementById('prob-sub').innerHTML = '<option value="">Select category first</option>';
+  document.getElementById('prob-sub').disabled = true;
+  document.getElementById('desc').value = '';
+  document.getElementById('wf-card').classList.remove('show');
+  document.getElementById('btn-confirm').style.display = 'flex';
+  document.getElementById('btn-confirm').disabled = true;
+  document.getElementById('btn-submit').style.display = 'none';
+  document.getElementById('btn-reset').style.display = 'none';
+  document.getElementById('form-area').style.display = 'block';
+  document.getElementById('footer-area').style.display = 'block';
+  document.getElementById('success-screen').classList.remove('show');
+  updateSteps();
+  window.scrollTo(0,0);
+}
+</script>
 </body>
 </html>
